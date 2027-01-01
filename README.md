@@ -104,7 +104,7 @@ Any client that supports remote MCP servers with OAuth can connect to `https://m
 - Setup and details: https://katanascreener.com/en/mcp/
 - Privacy policy: https://katanascreener.com/en/privacy.html
 - Terms of service: https://katanascreener.com/en/terms.html
-- Support: katanascreener@gmail.com
+- Support: support@katanascreener.com
 
 Katana is for informational purposes only and is not a recommendation or solicitation to buy or sell any securities. Investment decisions are your own responsibility.
 
