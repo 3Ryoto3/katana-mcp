@@ -1,0 +1,546 @@
+{
+  "identifier": "katanascreener-katana",
+  "name": "刀-Katana Japan Stock Screener",
+  "version": "1.0.1",
+  "description": "Screen every listed company in Japan (about 3,800) by financials, 10-year aggregates, custom formulas, and annual report text. Hosted server with OAuth sign-in; free Katana account required.",
+  "category": "stocks-finance",
+  "author": "Katana",
+  "authorUrl": "https://katanascreener.com/",
+  "homepage": "https://katanascreener.com/en/mcp/",
+  "icon": "https://katanascreener.com/icon-512.png",
+  "cloudEndpoint": "https://mcp.katanascreener.com/mcp",
+  "tags": [
+    "japan",
+    "stocks",
+    "stock-screener",
+    "edinet",
+    "finance",
+    "annual-reports"
+  ],
+  "localizations": [
+    {
+      "locale": "ja-JP",
+      "name": "刀スクリーナー",
+      "description": "日本の全上場企業（約3,800社）を、財務指標・10年の期間集計・独自の数式・有価証券報告書の本文から絞り込む。刀のアカウント（無料登録）でのログインが必要。",
+      "tags": [
+        "日本株",
+        "スクリーニング",
+        "有価証券報告書",
+        "EDINET"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "list_metrics",
+      "description": "Returns Katana's metric catalog for Japanese listed companies: metric keys, Japanese and English names, units, and the number of companies with missing values, plus the syntax for period aggregates (annual__ keys) and custom formulas accepted by screen_companies. Besides results, balance sheet, valuation and dividends, the catalog has ownership (directors, largest individual, unlisted-company or listed-company holder, foreign holders), orders and backlog, overseas sales ratio, loss years, dividend streak, and how often the company met its own targets.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Substring match on key, Japanese name, or English name (e.g. 'cash', '営業利益')"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 40
+          },
+          "include_hidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Include legacy columns kept for compatibility"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_preset_screens",
+      "description": "Returns the preset screens published on katanascreener.com (for example, Piotroski F-Score with low PBR, Graham defensive investor, Magic Formula): id, name, description, source, and financial filters. An id can be passed to screen_companies as preset.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "screen_companies",
+      "description": "Use this when the user wants to find, list, or screen Japanese listed companies or stocks by financial figures or business traits. Filters all Japanese listed companies covered by Katana (about 3,800) by quantitative conditions: existing metrics, period aggregates (annual__ keys), custom formulas evaluated for this request only, and words in the annual report. Conditions are combined with AND; min and max are inclusive. Amounts are in JPY and ratios are decimals (0.5 = 50%). word_conditions keep companies whose latest annual securities report contains each term (literal substring match; report text is not returned). segment_conditions keep companies by the share of sales a named business makes up. The columns segments and business_summary show what each company does, to drop clear mismatches before judging. Judge qualitative conditions, such as what kind of business it runs, with judge_qualitative, which reads the annual reports of all narrowed companies faster and at lower cost than reading them one by one with read_filing. Optional preset applies a preset screen's filters. research_questions are returned unevaluated. Returns matching companies with requested columns, per-metric coverage, and the data timestamp.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "type": "string",
+            "description": "Preset screen id from list_preset_screens; its filters are added before filters"
+          },
+          "filters": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "col"
+              ],
+              "properties": {
+                "col": {
+                  "type": "string",
+                  "description": "Metric key from list_metrics, an annual__ key, or a custom_metrics name"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "range",
+                    "categorical",
+                    "bool"
+                  ],
+                  "default": "range"
+                },
+                "min": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Inclusive lower bound; ratios are decimals (3% = 0.03)"
+                },
+                "max": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Inclusive upper bound; ratios are decimals"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Allowed values for a categorical metric, as list_metrics gives them (in Japanese for industry)"
+                },
+                "boolValue": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Required value for a boolean metric"
+                }
+              }
+            }
+          },
+          "sec_codes": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "string"
+            },
+            "description": "Limit the universe to these 4-character securities codes"
+          },
+          "columns": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string"
+            },
+            "description": "Columns to include in each result row: metric keys, segments (each business segment's name and share of sales; with single_segment or segments_are_regions: true, the sales breakdown by product etc. instead), business_summary (about 100 characters in Japanese)"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 30
+          },
+          "custom_metrics": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "formula"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                },
+                "formula": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000,
+                  "description": "e.g. 'cash / total_assets'"
+                }
+              }
+            }
+          },
+          "word_conditions": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "term"
+              ],
+              "properties": {
+                "term": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 80,
+                  "description": "Word to find, usually in Japanese as written in the report (e.g. 'データセンター')"
+                },
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "businessDescription",
+                    "businessEnvironment",
+                    "businessRisks",
+                    "businessResults",
+                    "researchAndDevelopment",
+                    "materialContracts",
+                    "affiliatedEntities",
+                    "dividendPolicy",
+                    "capitalExpenditures",
+                    "majorShareholders"
+                  ],
+                  "description": "Limit to the section where this kind of statement is written; omitted means any of businessDescription, businessEnvironment, businessRisks, businessResults, researchAndDevelopment, materialContracts, affiliatedEntities. dividendPolicy, capitalExpenditures, majorShareholders are searched only when named here"
+                },
+                "min_ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1,
+                  "description": "Only with section 'majorShareholders' (names of the top 10 shareholders, as written in Japanese; spaces within names are ignored): keep companies where holders whose names contain the term own at least this stake in total (decimal, 0.05 = 5%). Each row's major_shareholder_stakes gives the stake and the matching holders."
+                }
+              }
+            }
+          },
+          "word_match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "default": "all",
+            "description": "all = every word condition must match; any = at least one"
+          },
+          "segment_conditions": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "Keep companies where segments whose names contain any of the terms make up this share of sales in total. Applied last, to at most 600 remaining companies. Companies that report the business inside a broader segment are missed. Companies with no matching segment are dropped, also when only max_share is given.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "terms"
+              ],
+              "properties": {
+                "terms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "description": "Words to find in segment names, in Japanese or English; include the different names companies use for the business"
+                },
+                "min_share": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Decimal, 0.05 = 5% of sales"
+                },
+                "max_share": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Upper limit among companies that have a matching segment; it does not keep companies without one"
+                }
+              }
+            }
+          },
+          "research_questions": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": "Echoed back unevaluated in the result"
+          }
+        }
+      }
+    },
+    {
+      "name": "company_financials",
+      "description": "Returns one company's latest metrics and up to 10 fiscal years of annual financial data, identified by securities code. From its annual reports it also returns, when available: sales and profit by business segment (or the sales breakdown by product etc. for a single-segment company or one whose segments are only regions), sales by region, the top 10 major shareholders, the targets the company wrote (dividend payout, DOE, revenue, profit, ROE) with results and upcoming targets, and a short business summary. fiscal_year is the sequence number of the periods; for a company that changed its fiscal year-end it can differ from the year of the period end, so read each period's date from period_end.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sec_code"
+        ],
+        "properties": {
+          "sec_code": {
+            "type": "string",
+            "description": "4-character securities code (e.g. '7203'; some codes include letters)"
+          },
+          "fields": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string"
+            },
+            "description": "Metric keys; defaults to main P/L, cash flow and balance sheet items"
+          },
+          "years": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "read_filing",
+      "description": "Returns passages from the main sections of one company's latest annual securities report as indexed by Katana (business description, business environment and issues, business risks, management discussion, R&D, capital expenditures, material contracts, affiliated entities, dividend policy), plus the major shareholders, officers and major facilities listed by Katana from the filing, revenue share by segment computed from XBRL, and the EDINET link. It is not the full filing. Text is in Japanese as filed.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sec_code"
+        ],
+        "properties": {
+          "sec_code": {
+            "type": "string",
+            "description": "4-character securities code (e.g. '7203')"
+          },
+          "sections": {
+            "type": "array",
+            "maxItems": 13,
+            "items": {
+              "type": "string",
+              "enum": [
+                "businessDescription",
+                "businessEnvironment",
+                "businessRisks",
+                "businessResults",
+                "researchAndDevelopment",
+                "capitalExpenditures",
+                "materialContracts",
+                "affiliatedEntities",
+                "dividendPolicy",
+                "segmentShare",
+                "majorShareholders",
+                "officers",
+                "majorFacilities"
+              ]
+            },
+            "description": "Limit to these sections; omitted means all"
+          }
+        }
+      }
+    },
+    {
+      "name": "judge_qualitative",
+      "description": "Judges companies against up to 8 questions using Katana's qualitative model, reading passages of each company's latest annual securities report: business description, business environment and strategy, risks, management discussion, R&D, capital expenditures, material contracts, affiliated entities, dividend policy, and sales share by segment. For questions on ownership, management or facilities it also reads the top 10 shareholders, the officers (with the careers of representative directors) and the major facilities. It does not read financial statements; use metrics for figures. Questions are judged in order; a company contradicted by a question is not asked the later ones. A company passes only when every question is supported, so each added question narrows the passing set. Use the fewest questions that decide the fit, often one or two. Returns counts, counts per question, and, per company, pass/review/fail and a status per question; the text of the deciding passage and the share of sales by segment are included for passing companies (read_filing gives the text for others). Each call is charged to the signed-in Katana account's AI budget (the same budget as AI search on katanascreener.com). With 50 or more companies, the first call judges only 20 spread across the list, to test the questions, and returns the trial_id that judges the rest. With 200 or more companies, nothing runs until the call is repeated with confirmed: true; the first call returns the remaining budget. A long list that does not finish within one call returns unjudged_sec_codes to continue with. When the budget is used up, the remaining companies are not judged.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sec_codes",
+          "questions"
+        ],
+        "properties": {
+          "sec_codes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4000,
+            "items": {
+              "type": "string"
+            },
+            "description": "4-character securities codes"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Required as true to judge 200 or more companies, after the user agreed"
+          },
+          "trial_id": {
+            "type": "string",
+            "description": "From the trial of the same questions, once its results fit what the user meant. Judges the whole list"
+          },
+          "questions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "question"
+              ],
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000,
+                  "description": "A yes/no proposition about the company that its annual report can support or contradict, in English. State it as a fact that is true of the companies wanted: what they sell, to whom, on what terms, or what policy they state. Not as something absent, small, or unmentioned ('is not mainly X', 'does not describe Y'): reports do not write that down; use metrics or segment_conditions. Give a vague word its concrete content instead of repeating it, but add no limit that changes what the user asked for, such as where in the report it is written or how firmly it is promised. Do not ask what almost any company's report says (has a growth strategy, is taking measures, has strengths, sees demand growing). One minor product is enough to support 'sells X'. If size matters, name the size the user meant and no more: a main source of sales, the main content of one reported segment, or a stated growth driver, rather than one item in a list of products. One proposition per question; put the one that removes the most companies first. When listing alternatives, repeat what they are for with each one, and name look-alikes to exclude in parentheses. Each question is judged on its own, without the others, so name what it refers to instead of 'this business' or 'that'. Forecasts, and how much one factor contributed to sales or profit, are rarely written and come back unconfirmed."
+                },
+                "search_terms": {
+                  "type": "array",
+                  "maxItems": 3,
+                  "items": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "description": "Optional literal words, as written in Japanese filings, whose passages are read first (e.g. 'データセンター'). Use only when the target has a literal product or technology name, 1 to 3 words; otherwise leave it empty."
+                }
+              }
+            }
+          },
+          "share": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Only when the user asks for a link. Saves the questions, these screening conditions and the judgments under a short katanascreener.com link that opens the result in Katana's screen; anyone with the link can open it. Returns share_url.",
+            "properties": {
+              "hypothesis": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "The user's hypothesis or company profile, shown with the result"
+              },
+              "filters": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "col"
+                  ],
+                  "properties": {
+                    "col": {
+                      "type": "string",
+                      "description": "Metric key from list_metrics, an annual__ key, or a custom_metrics name"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "range",
+                        "categorical",
+                        "bool"
+                      ],
+                      "default": "range"
+                    },
+                    "min": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Inclusive lower bound; ratios are decimals (3% = 0.03)"
+                    },
+                    "max": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Inclusive upper bound; ratios are decimals"
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Allowed values for a categorical metric, as list_metrics gives them (in Japanese for industry)"
+                    },
+                    "boolValue": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ],
+                      "description": "Required value for a boolean metric"
+                    }
+                  }
+                },
+                "description": "The screen_companies filters that produced sec_codes; the screen shows only companies meeting them"
+              },
+              "custom_metrics": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object"
+                },
+                "description": "The screen_companies custom_metrics used"
+              },
+              "word_conditions": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "object"
+                },
+                "description": "The screen_companies word_conditions used"
+              },
+              "word_match": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "any"
+                ],
+                "default": "all"
+              },
+              "append_to": {
+                "type": "string",
+                "description": "share_id from an earlier call with the same questions, to add these companies to that link"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "prompts": [
+    {
+      "name": "screen_by_hypothesis",
+      "description": "Runs the whole flow: clarify the hypothesis or company profile, screen with Katana, optionally judge qualitatively, then research the shortlist.",
+      "arguments": [
+        {
+          "name": "hypothesis",
+          "description": "An investment hypothesis or the kind of company you are looking for",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "analyze_company",
+      "description": "Charts up to 10 years of a company's results from Katana together with its latest results and this fiscal year's plan, then summarizes where it stands.",
+      "arguments": [
+        {
+          "name": "company",
+          "description": "Securities code (e.g. 7203) or company name",
+          "required": true
+        },
+        {
+          "name": "metrics",
+          "description": "Metrics to chart, such as ROE or dividends per share (revenue and operating income if left empty)",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

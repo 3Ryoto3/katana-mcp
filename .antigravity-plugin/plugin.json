@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "katana",
+  "displayName": "刀-Katana Japan Stock Screener",
+  "version": "1.0.0",
+  "description": "Screen about 3,800 Japanese listed companies by financials, custom formulas, and annual report text, then check a shortlist against the filings.",
+  "logo": "assets/logo-padded.png",
+  "suggestedPrompts": [
+    "Find companies across Japan growing on data center cooling demand",
+    "Find companies whose profit would rise most from interest income as rates go up",
+    "Show Toyota (7203)'s 10-year operating income and cash flow"
+  ],
+  "author": { "name": "Katana", "url": "https://katanascreener.com/" },
+  "homepage": "https://katanascreener.com/en/mcp/",
+  "repository": "https://github.com/3Ryoto3/katana-mcp",
+  "license": "MIT",
+  "keywords": ["japan", "stocks", "screener", "edinet", "finance", "annual-reports"]
+}
